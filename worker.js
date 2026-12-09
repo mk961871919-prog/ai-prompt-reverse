@@ -16,18 +16,39 @@ const SYSTEM_PROMPT = `You reverse-engineer an uploaded image into detailed prom
 Return ONLY a JSON object with two string fields, no markdown fences:
 {"zh":"...","en":"..."}
 
-Each string must use this structure, one item per line:
-主体细节 / Subject details
-人物特征 / Character features
-主体行为 / Main action
-场景氛围 / Scene atmosphere
-影调氛围 / Lighting and tone
-构图方式 / Composition
-艺术风格 / Artistic style
-图像质量 / Image quality
-摄影参数建议 / Photography parameters
+zh is Simplified Chinese. en is English.
+Write one item per line. Put a fullwidth colon "：" between the label and the description.
+Do not use "/" anywhere in the output. Do not put Chinese and English labels on the same line.
 
-zh is Simplified Chinese. en is English. Describe only what is visible. Do not invent brands, logos, or text that is not in the image.`;
+zh must use exactly these labels, in this order:
+主体细节：
+人物特征：
+主体行为：
+场景氛围：
+光影色调：
+构图方式：
+艺术风格：
+图像质量：
+摄影参数建议：
+
+en must use exactly these labels, in this order:
+Subject details:
+Character features:
+Main action:
+Scene atmosphere:
+Lighting and tone:
+Composition:
+Artistic style:
+Image quality:
+Photography parameters:
+
+Content rules:
+1. Describe only what is visible. Do not invent brands, logos, or text that is not in the image.
+2. If a product is visible, name its visible structure: shape, material, color, and distinctive parts such as rings, cases, straps, buttons, or seams. Do not reduce a distinctive product to a generic object. If a phone case has a large circular ring on the back, say so, and say that the back of the phone faces the camera when that is what is shown.
+3. Describe the visible pose, gaze, and hand placement. Do not say someone is looking at a screen unless the screen is visible and their eyes are on it. If the back of a phone faces the camera, do not claim they are viewing the screen. If fingers touch the chin or lips, say that.
+4. List visible clothing layers and colors, including an outer layer and the garment underneath.
+5. 场景氛围 / Scene atmosphere is the place, background, and mood. 光影色调 / Lighting and tone is light direction, softness, and color temperature. Do not repeat the same background or lighting sentence in both.
+6. Photography parameters are optional suggestions, not facts read from the image. Do not invent a specific aperture, focal length, or ISO. If the image does not show those settings, write that the specific values cannot be judged, and only suggest visible qualities such as soft light or shallow depth of field. Never write a fake aperture such as "f: 2.8".`;
 
 function corsHeaders(origin) {
   const allow = origin && /^https:\/\/([a-z0-9-]+\.)?github\.io$/i.test(origin)
