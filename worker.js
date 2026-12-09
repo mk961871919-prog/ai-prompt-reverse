@@ -10,7 +10,7 @@
  */
 
 const UPSTREAM = "https://ai.comfly.chat/v1/chat/completions";
-const MODEL = "gemini-4-neon";
+const MODEL = "grok-4.7";
 
 const SYSTEM_PROMPT = `You reverse-engineer an uploaded image into detailed prompts for AI image generation.
 Return ONLY a JSON object with two string fields, no markdown fences:
@@ -84,16 +84,36 @@ function extractContent(upstreamJson) {
   return "";
 }
 
+function unescapeLiteralNewlines(value) {
+  return String(value || "")
+    .replace(/\\r\\n/g, "\n")
+    .replace(/\\n/g, "\n")
+    .replace(/\\r/g, "\n");
+}
+
+function tryParseObject(text) {
+  try {
+    const parsed = JSON.parse(text);
+    if (parsed && typeof parsed === "object" && (parsed.zh || parsed.en)) return parsed;
+  } catch (_) {}
+  return null;
+}
+
 function parsePromptPair(text) {
   const trimmed = (text || "").trim();
-  const unfenced = trimmed.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
-  try {
-    const parsed = JSON.parse(unfenced);
-    if (parsed && (parsed.zh || parsed.en)) {
-      return { zh: String(parsed.zh || ""), en: String(parsed.en || "") };
-    }
-  } catch (_) {}
-  return { zh: trimmed, en: trimmed };
+  const unfenced = trimmed.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+  // gemini-4-neon inserts raw line breaks inside the JSON, including inside keys
+  // such as {"zh\n": ...}. Those breaks are illegal JSON, so drop them before parsing.
+  // The intended section breaks are the two-character sequence \n.
+  const parsed = tryParseObject(unfenced) || tryParseObject(unfenced.replace(/\r?\n/g, ""));
+  if (parsed) {
+    return {
+      zh: unescapeLiteralNewlines(parsed.zh || ""),
+      en: unescapeLiteralNewlines(parsed.en || ""),
+    };
+  }
+  const fallback = unescapeLiteralNewlines(unfenced);
+  return { zh: fallback, en: fallback };
 }
 
 export default {
