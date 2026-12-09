@@ -10,7 +10,7 @@
  */
 
 const UPSTREAM = "https://ai.comfly.chat/v1/chat/completions";
-const MODEL = "grok-4.7";
+const MODEL = "gpt-6.2-sol";
 
 const SYSTEM_PROMPT = `You reverse-engineer an uploaded image into detailed prompts for AI image generation.
 Return ONLY a JSON object with two string fields, no markdown fences:
