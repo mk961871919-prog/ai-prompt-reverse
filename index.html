@@ -428,6 +428,43 @@ function fixSlash(text) {
   return text.replace(/\//g, '：');
 }
 
+
+const UPLOAD_LIMIT = 4_500_000;
+
+function loadHtmlImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('图片无法读取'));
+    img.src = src;
+  });
+}
+
+async function shrinkForUpload(dataUrl) {
+  if (!dataUrl || dataUrl.length <= UPLOAD_LIMIT) return dataUrl;
+  const img = await loadHtmlImage(dataUrl);
+  let maxSide = 2048;
+  let quality = 0.86;
+  let out = dataUrl;
+  for (let i = 0; i < 7; i++) {
+    const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+    const w = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
+    const h = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    out = canvas.toDataURL('image/jpeg', quality);
+    if (out.length <= UPLOAD_LIMIT) return out;
+    maxSide = Math.round(maxSide * 0.75);
+    quality = Math.max(0.55, quality - 0.08);
+  }
+  return out;
+}
+
 const PROXY_URL = "https://ai-prompt-reverse.mk961871919.workers.dev";
 
 generateBtn.addEventListener('click', async () => {
@@ -437,10 +474,11 @@ generateBtn.addEventListener('click', async () => {
   setPlaceholder(resultZh, '正在分析图片…');
   setPlaceholder(resultEn, 'Analyzing…');
   try {
+    const image = await shrinkForUpload(currentImage);
     const res = await fetch(PROXY_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image: currentImage })
+      body: JSON.stringify({ image })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
