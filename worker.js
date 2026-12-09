@@ -48,7 +48,7 @@ Content rules:
 3. Describe the visible pose, gaze, and hand placement. Do not say someone is looking at a screen unless the screen is visible and their eyes are on it. If the back of a phone faces the camera, do not claim they are viewing the screen. If fingers touch the chin or lips, say that.
 4. List visible clothing layers and colors, including an outer layer and the garment underneath.
 5. 场景氛围 / Scene atmosphere is the place, background, and mood. 光影色调 / Lighting and tone is light direction, softness, and color temperature. Do not repeat the same background or lighting sentence in both.
-6. Photography parameters are optional suggestions, not facts read from the image. Do not invent a specific aperture, focal length, or ISO. If the image does not show those settings, write that the specific values cannot be judged, and only suggest visible qualities such as soft light or shallow depth of field. Never write a fake aperture such as "f: 2.8".`;
+6. Always fill 摄影参数建议 / Photography parameters with usable shooting suggestions for regenerating a similar image: aperture, focal length, ISO, and lighting. Mark them as suggestions, not as values read from the photo. Infer them from visible cues such as depth of field, perspective, and light softness. Write aperture as "光圈 2.8" in Chinese and "aperture 2.8" in English. Do not use a slash, so do not write "f/2.8" or "f: 2.8". Do not end this line with "具体参数无法判断" or "cannot be determined".`;
 
 function corsHeaders(origin) {
   const allow = origin && /^https:\/\/([a-z0-9-]+\.)?github\.io$/i.test(origin)
