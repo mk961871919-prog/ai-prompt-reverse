@@ -10,7 +10,7 @@
  */
 
 const UPSTREAM = "https://ai.comfly.chat/v1/chat/completions";
-const MODEL = "gpt-4o";
+const MODEL = "gemini-4-neon";
 
 const SYSTEM_PROMPT = `You reverse-engineer an uploaded image into detailed prompts for AI image generation.
 Return ONLY a JSON object with two string fields, no markdown fences:
