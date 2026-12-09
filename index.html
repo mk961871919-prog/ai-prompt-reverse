@@ -6,209 +6,322 @@
 <title>图片反推 AI 绘图提示词</title>
 <style>
   :root {
-    --bg: #f3efe6;
-    --surface: #ffffff;
-    --ink: #1c1915;
-    --muted: #6b6560;
+    --bg: #f4f1ec;
+    --surface: #fffcf8;
+    --ink: #1a1714;
+    --muted: #7a736c;
+    --line: #e7e0d6;
     --accent: #c4491d;
-    --border: #e8e2d8;
-    --shadow: 0 4px 20px rgba(28, 25, 21, 0.06);
+    --accent-ink: #fffaf6;
+    --soft: #f7f3ee;
+    --ok: #2f6b4f;
   }
   * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
   body {
-    margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-    background: var(--bg);
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background:
+      radial-gradient(1200px 480px at 10% -10%, #fff8f1 0%, transparent 55%),
+      radial-gradient(900px 420px at 100% 0%, #f6ebe3 0%, transparent 50%),
+      var(--bg);
     color: var(--ink);
-    line-height: 1.65;
+    line-height: 1.55;
   }
-  .container {
-    max-width: 880px;
+  .page {
+    max-width: 1120px;
     margin: 0 auto;
-    padding: 48px 20px 100px;
+    padding: 28px 24px 48px;
   }
-  header {
-    text-align: center;
-    margin-bottom: 40px;
+  header.top {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+  .brand {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    font-weight: 600;
   }
   h1 {
-    font-size: 32px;
-    font-weight: 600;
-    letter-spacing: -0.5px;
-    margin: 0 0 10px;
+    margin: 0;
+    font-size: 30px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
   }
   .subtitle {
-    color: var(--muted);
-    font-size: 15px;
     margin: 0;
-  }
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 28px;
-    margin-bottom: 20px;
-    box-shadow: var(--shadow);
-  }
-  .upload-area {
-    border: 2px dashed var(--border);
-    border-radius: 14px;
-    padding: 56px 24px;
-    text-align: center;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    background: #faf8f5;
-  }
-  .upload-area:hover, .upload-area.dragover {
-    border-color: var(--accent);
-    background: #fff8f5;
-  }
-  .upload-area .icon {
-    font-size: 36px;
-    margin-bottom: 12px;
-    opacity: 0.7;
-  }
-  .upload-area .main-text {
-    font-size: 16px;
-    font-weight: 500;
-  }
-  .upload-area .sub-text {
     color: var(--muted);
-    font-size: 13px;
-    margin-top: 6px;
+    font-size: 14px;
   }
-  .upload-area input { display: none; }
-  .preview-wrap {
-    text-align: center;
-    margin-top: 20px;
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(320px, 0.92fr) minmax(360px, 1.08fr);
+    gap: 18px;
+    align-items: stretch;
   }
-  .preview {
-    max-width: 100%;
-    max-height: 380px;
-    border-radius: 12px;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
-    display: none;
-  }
-  .btn-group {
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(48, 32, 18, 0.04);
+    padding: 18px;
     display: flex;
-    justify-content: center;
-    gap: 12px;
-    margin-top: 20px;
+    flex-direction: column;
+    min-height: 0;
   }
-  button {
-    background: var(--accent);
-    color: white;
-    border: none;
-    padding: 12px 28px;
-    border-radius: 10px;
-    font-size: 15px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: opacity 0.2s, transform 0.1s;
-  }
-  button:hover:not(:disabled) { opacity: 0.92; }
-  button:active:not(:disabled) { transform: scale(0.98); }
-  button:disabled { opacity: 0.45; cursor: not-allowed; }
-  button.secondary {
-    background: transparent;
-    color: var(--ink);
-    border: 1px solid var(--border);
-  }
-  .result-header {
+  .panel-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
     margin-bottom: 14px;
   }
-  .tabs {
+  .panel-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 650;
+  }
+  .step {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .upload-area {
+    flex: 1;
+    border: 1.5px dashed #d9cfc3;
+    border-radius: 16px;
+    background: var(--soft);
+    min-height: 420px;
+    max-height: 560px;
     display: flex;
-    gap: 4px;
-    background: #f5f1ea;
-    padding: 4px;
-    border-radius: 10px;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: border-color .2s, background .2s;
+  }
+  .upload-area:hover, .upload-area.dragover {
+    border-color: var(--accent);
+    background: #fbf6f1;
+  }
+  .upload-area input { display: none; }
+  .empty {
+    padding: 28px 20px;
+  }
+  .icon {
+    width: 52px;
+    height: 52px;
+    margin: 0 auto 14px;
+    border-radius: 16px;
+    background: #fff;
+    border: 1px solid var(--line);
+    display: grid;
+    place-items: center;
+    color: var(--accent);
+  }
+  .empty strong {
+    display: block;
+    font-size: 16px;
+    font-weight: 650;
+    margin-bottom: 6px;
+  }
+  .empty span {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .formats {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin-top: 14px;
+  }
+  .formats i {
+    font-style: normal;
+    font-size: 11px;
+    color: #6d655e;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 2px 8px;
+  }
+  .preview {
+    display: none;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #efeae4;
+  }
+  .upload-area.has-image { background: #efeae4; border-style: solid; border-color: var(--line); }
+  .upload-area.has-image .empty { display: none; }
+  .upload-area.has-image .preview { display: block; }
+  .actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  button {
+    font: inherit;
+    border: 0;
+    cursor: pointer;
+  }
+  .primary {
+    flex: 1;
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .primary:disabled, .ghost:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+  }
+  .ghost {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 14px;
+  }
+  .tabs {
+    display: inline-flex;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
   }
   .tabs button {
     margin: 0;
     background: transparent;
     color: var(--muted);
-    border: none;
-    padding: 8px 18px;
-    border-radius: 8px;
-    font-size: 14px;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 13px;
   }
   .tabs button.active {
-    background: white;
-    color: var(--accent);
-    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgba(40, 28, 16, .08);
   }
-  .copy-btn {
-    background: transparent;
-    color: var(--muted);
-    border: 1px solid var(--border);
-    padding: 6px 14px;
-    font-size: 13px;
-    border-radius: 8px;
+  .result-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
   }
-  .copy-btn:hover { color: var(--accent); border-color: var(--accent); }
   .result {
+    flex: 1;
     white-space: pre-wrap;
-    background: #faf9f6;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 22px;
-    min-height: 160px;
-    font-size: 14.5px;
-    line-height: 1.75;
-    position: relative;
+    background: #fbf8f4;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 18px 18px 20px;
+    min-height: 360px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #2a2521;
+    overflow: auto;
+  }
+  .result.placeholder { color: #9a9188; }
+  .result-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
   }
   .hint {
+    margin: 0;
     color: var(--muted);
-    font-size: 13px;
-    margin-top: 16px;
-    text-align: center;
+    font-size: 12px;
   }
-  @media (max-width: 600px) {
-    .container { padding: 32px 16px 80px; }
-    h1 { font-size: 26px; }
-    .card { padding: 20px; }
-    .btn-group { flex-direction: column; }
+  .copy {
+    background: #1a1714;
+    color: #fff;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  .copy:disabled { opacity: .4; cursor: not-allowed; }
+  .copy.done { background: var(--ok); }
+  @media (max-width: 860px) {
+    .page { padding: 20px 14px 36px; }
+    header.top { align-items: flex-start; }
+    h1 { font-size: 24px; }
+    .workspace { grid-template-columns: 1fr; }
+    .panel { min-height: 0; }
+    .upload-area, .result { min-height: 280px; }
   }
 </style>
 </head>
 <body>
-<div class="container">
-  <header>
-    <h1>图片反推 AI 绘图提示词</h1>
-    <p class="subtitle">上传或粘贴图片，一键生成结构化反向提示词</p>
+<div class="page">
+  <header class="top">
+    <div class="brand">
+      <div class="eyebrow">图片反推</div>
+      <h1>图片反推 AI 绘图提示词</h1>
+      <p class="subtitle">上传一张图，得到可直接使用的中文和英文结构化提示词。</p>
+    </div>
   </header>
 
-  <div class="card">
-    <div class="upload-area" id="uploadArea">
-      <div class="icon">↑</div>
-      <div class="main-text">点击、拖拽或直接粘贴图片</div>
-      <div class="sub-text">支持 JPG / PNG / WebP · Ctrl+V / ⌘+V 粘贴</div>
-      <input type="file" id="fileInput" accept="image/*">
-    </div>
-    <div class="preview-wrap">
-      <img id="preview" class="preview" alt="预览">
-    </div>
-    <div class="btn-group">
-      <button id="generateBtn" disabled>生成反向提示词</button>
-      <button id="clearBtn" class="secondary" disabled>清除</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="result-header">
-      <div class="tabs">
-        <button class="active" data-tab="zh">中文详细版</button>
-        <button data-tab="en">英文详细版</button>
+  <div class="workspace">
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">原图</h2>
+        <span class="step">点击、拖拽或粘贴</span>
       </div>
-      <button class="copy-btn" id="copyBtn">复制</button>
-    </div>
-    <div id="resultZh" class="result">等待上传图片并生成…</div>
-    <div id="resultEn" class="result" style="display:none;">Waiting for image…</div>
-    <div class="hint">生成后可直接复制到 AI 绘图工具使用</div>
+      <div class="upload-area" id="uploadArea">
+        <div class="empty">
+          <div class="icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <rect x="3.5" y="5" width="17" height="14" rx="2.5" stroke="currentColor" stroke-width="1.6"/>
+              <circle cx="9" cy="10" r="1.6" fill="currentColor"/>
+              <path d="M4.5 16.5 9 12.5l3.2 2.6 2.6-2.2 4.7 3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <strong>把图片放到这里</strong>
+          <span>支持点击选择、拖拽，或 Ctrl+V / ⌘+V 粘贴</span>
+          <div class="formats"><i>JPG</i><i>PNG</i><i>WebP</i></div>
+        </div>
+        <img id="preview" class="preview" alt="预览">
+        <input type="file" id="fileInput" accept="image/*">
+      </div>
+      <div class="actions">
+        <button class="primary" id="generateBtn" disabled>生成反向提示词</button>
+        <button class="ghost" id="clearBtn" disabled>清除</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">提示词</h2>
+        <div class="tabs">
+          <button class="active" data-tab="zh">中文</button>
+          <button data-tab="en">英文</button>
+        </div>
+      </div>
+      <div class="result-wrap">
+        <div id="resultZh" class="result placeholder">等待上传图片并生成…</div>
+        <div id="resultEn" class="result placeholder" style="display:none;">Waiting for image…</div>
+      </div>
+      <div class="result-bar">
+        <p class="hint">生成后可一键复制，直接贴到绘图工具里。</p>
+        <button class="copy" id="copyBtn" disabled>复制</button>
+      </div>
+    </section>
   </div>
 </div>
 
@@ -218,11 +331,12 @@ const fileInput = document.getElementById('fileInput');
 const preview = document.getElementById('preview');
 const generateBtn = document.getElementById('generateBtn');
 const clearBtn = document.getElementById('clearBtn');
+const copyBtn = document.getElementById('copyBtn');
 const resultZh = document.getElementById('resultZh');
 const resultEn = document.getElementById('resultEn');
-const copyBtn = document.getElementById('copyBtn');
 let currentImage = null;
-let currentTab = 'zh';
+let activeTab = 'zh';
+let hasResult = false;
 
 uploadArea.addEventListener('click', () => fileInput.click());
 uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('dragover'); });
@@ -247,29 +361,40 @@ document.addEventListener('paste', e => {
   }
 });
 
+function setPlaceholder(el, text) {
+  el.textContent = text;
+  el.classList.add('placeholder');
+}
+
 function handleFile(file) {
   if (!file.type.startsWith('image/')) return alert('请上传图片文件');
   const reader = new FileReader();
   reader.onload = e => {
     preview.src = e.target.result;
-    preview.style.display = 'block';
+    uploadArea.classList.add('has-image');
     currentImage = e.target.result;
     generateBtn.disabled = false;
     clearBtn.disabled = false;
-    resultZh.textContent = '图片已加载，点击「生成反向提示词」';
-    resultEn.textContent = 'Image loaded. Click Generate.';
+    hasResult = false;
+    copyBtn.disabled = true;
+    setPlaceholder(resultZh, '图片已加载，点击「生成反向提示词」');
+    setPlaceholder(resultEn, 'Image loaded. Click Generate.');
   };
   reader.readAsDataURL(file);
 }
 
 clearBtn.addEventListener('click', () => {
-  preview.style.display = 'none';
   preview.src = '';
+  uploadArea.classList.remove('has-image');
   currentImage = null;
+  hasResult = false;
   generateBtn.disabled = true;
   clearBtn.disabled = true;
-  resultZh.textContent = '等待上传图片并生成…';
-  resultEn.textContent = 'Waiting for image…';
+  copyBtn.disabled = true;
+  copyBtn.textContent = '复制';
+  copyBtn.classList.remove('done');
+  setPlaceholder(resultZh, '等待上传图片并生成…');
+  setPlaceholder(resultEn, 'Waiting for image…');
   fileInput.value = '';
 });
 
@@ -277,32 +402,36 @@ document.querySelectorAll('.tabs button').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    currentTab = btn.dataset.tab;
-    resultZh.style.display = currentTab === 'zh' ? 'block' : 'none';
-    resultEn.style.display = currentTab === 'en' ? 'block' : 'none';
+    activeTab = btn.dataset.tab;
+    resultZh.style.display = activeTab === 'zh' ? 'block' : 'none';
+    resultEn.style.display = activeTab === 'en' ? 'block' : 'none';
   });
 });
 
-copyBtn.addEventListener('click', () => {
-  const text = currentTab === 'zh' ? resultZh.textContent : resultEn.textContent;
-  navigator.clipboard.writeText(text).then(() => {
-    const orig = copyBtn.textContent;
+copyBtn.addEventListener('click', async () => {
+  const text = (activeTab === 'zh' ? resultZh : resultEn).textContent;
+  if (!hasResult || !text) return;
+  try {
+    await navigator.clipboard.writeText(text);
     copyBtn.textContent = '已复制';
-    setTimeout(() => copyBtn.textContent = orig, 1500);
-  });
+    copyBtn.classList.add('done');
+    setTimeout(() => {
+      copyBtn.textContent = '复制';
+      copyBtn.classList.remove('done');
+    }, 1400);
+  } catch (err) {
+    copyBtn.textContent = '复制失败';
+  }
 });
-
-function fixSlash(text) {
-  return text.replace(/\//g, '：');
-}
 
 const PROXY_URL = "https://ai-prompt-reverse.mk961871919.workers.dev";
 
 generateBtn.addEventListener('click', async () => {
   if (!currentImage) return;
   generateBtn.disabled = true;
-  resultZh.textContent = '正在分析图片…';
-  resultEn.textContent = 'Analyzing…';
+  generateBtn.textContent = '正在分析…';
+  setPlaceholder(resultZh, '正在分析图片…');
+  setPlaceholder(resultEn, 'Analyzing…');
   try {
     const res = await fetch(PROXY_URL, {
       method: 'POST',
@@ -312,17 +441,26 @@ generateBtn.addEventListener('click', async () => {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       const msg = data.error || ('请求失败 ' + res.status);
-      resultZh.textContent = '生成失败：' + msg;
-      resultEn.textContent = 'Failed: ' + msg;
+      setPlaceholder(resultZh, '生成失败：' + msg);
+      setPlaceholder(resultEn, 'Failed: ' + msg);
+      hasResult = false;
+      copyBtn.disabled = true;
       return;
     }
-    resultZh.textContent = fixSlash(data.zh || '（没有返回中文提示词）');
-    resultEn.textContent = fixSlash(data.en || '（No English prompt returned）');
+    resultZh.textContent = data.zh || '（没有返回中文提示词）';
+    resultEn.textContent = data.en || '（No English prompt returned）';
+    resultZh.classList.remove('placeholder');
+    resultEn.classList.remove('placeholder');
+    hasResult = true;
+    copyBtn.disabled = false;
   } catch (err) {
-    resultZh.textContent = '生成失败：' + err.message;
-    resultEn.textContent = 'Failed: ' + err.message;
+    setPlaceholder(resultZh, '生成失败：' + err.message);
+    setPlaceholder(resultEn, 'Failed: ' + err.message);
+    hasResult = false;
+    copyBtn.disabled = true;
   } finally {
     generateBtn.disabled = false;
+    generateBtn.textContent = '生成反向提示词';
   }
 });
 </script>
