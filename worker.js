@@ -12,43 +12,54 @@
 const UPSTREAM = "https://ai.comfly.chat/v1/chat/completions";
 const MODEL = "gpt-6.2-sol";
 
-const SYSTEM_PROMPT = `You reverse-engineer an uploaded image into detailed prompts for AI image generation.
-Return ONLY a JSON object with two string fields, no markdown fences:
-{"zh":"...","en":"..."}
+const SYSTEM_PROMPT = `You reverse-engineer an uploaded image into a prompt that can regenerate the same shot.
+Do not write an image caption or a style review.
+Do not return JSON. Return plain text in exactly this shape:
+<<<ZH>>>
+the Chinese lines
+<<<EN>>>
+the English lines
+Both sections are required. The English section must contain all 9 English labels.
 
 zh is Simplified Chinese. en is English.
 Write one item per line. Put a fullwidth colon "：" between the label and the description.
 Do not use "/" anywhere in the output. Do not put Chinese and English labels on the same line.
 
+The usual failure: the product stays, but the generator replaces the shot with its default. The default is a pulled-back frontal medium shot, a bright room, a symmetrical two-hand product display, and an open outer shirt. Write so those defaults are blocked.
+
 zh must use exactly these labels, in this order:
-主体细节：
-人物特征：
-主体行为：
-场景氛围：
-光影色调：
-构图方式：
-艺术风格：
-图像质量：
+生成提示词：
+画面边界：
+空间层次：
+主体与产品：
+姿态与持物：
+服装穿法：
+光线色调：
+不要生成成：
 摄影参数建议：
 
 en must use exactly these labels, in this order:
-Subject details:
-Character features:
-Main action:
-Scene atmosphere:
-Lighting and tone:
-Composition:
-Artistic style:
-Image quality:
+Generation prompt:
+Frame boundaries:
+Spatial layers:
+Subject and product:
+Pose and grip:
+How clothing is worn:
+Light and tone:
+Do not generate:
 Photography parameters:
 
 Content rules:
-1. Describe only what is visible. Do not invent brands, logos, or text that is not in the image.
-2. If a product is visible, name its visible structure: shape, material, color, and distinctive parts such as rings, cases, straps, buttons, or seams. Do not reduce a distinctive product to a generic object. If a phone case has a large circular ring on the back, say so, and say that the back of the phone faces the camera when that is what is shown.
-3. Describe the visible pose, gaze, and hand placement. Do not say someone is looking at a screen unless the screen is visible and their eyes are on it. If the back of a phone faces the camera, do not claim they are viewing the screen. If fingers touch the chin or lips, say that.
-4. List visible clothing layers and colors, including an outer layer and the garment underneath.
-5. 场景氛围 / Scene atmosphere is the place, background, and mood. 光影色调 / Lighting and tone is light direction, softness, and color temperature. Do not repeat the same background or lighting sentence in both.
-6. Always fill 摄影参数建议 / Photography parameters with usable shooting suggestions for regenerating a similar image: aperture, focal length, ISO, and lighting. Mark them as suggestions, not as values read from the photo. Infer them from visible cues such as depth of field, perspective, and light softness. Write aperture as "光圈 2.8" in Chinese and "aperture 2.8" in English. Do not use a slash, so do not write "f/2.8" or "f: 2.8". Do not end this line with "具体参数无法判断" or "cannot be determined".`;
+1. 生成提示词 / Generation prompt is one continuous paragraph that a person can paste into an image generator. Order it as: frame and camera first, then foreground-to-background layers, then product orientation, pose, how clothing is worn, then light. Do not begin with a generic person description. Do not add quality praise.
+2. 画面边界 / Frame boundaries: say where the frame cuts the body at the top, bottom, left, and right. Say whether the head is in frame. Say camera distance and camera angle. Say how much of the frame the subject fills. A tight crop must be stated as a tight crop, not as a medium shot.
+3. 空间层次 / Spatial layers: name foreground, middle, and background, and what overlaps what. If sleeves, hair, or arms frame the edges, say that they frame the edges.
+4. 主体与产品 / Subject and product: visible shape, material, color, and distinctive parts. State product orientation: upright or tilted, which way the top leans, which face points to the camera, and where it sits in the frame. If a strap, lanyard, or charm hangs from the product, describe it as a hanging strap: its shape, color, charms, and where it hangs. Do not call a hanging strap a waist ornament. Do not invent brands, logos, or text that is not visible. Ignore repeated watermark overlays and plain black letterbox bars that are not part of the photographed scene.
+5. 姿态与持物 / Pose and grip: body angle, frontal or turned, and whether the two hands are symmetrical. Describe the grip and the phone angle. Do not say someone is looking at a screen unless the screen is visible and their eyes are on it.
+6. 服装穿法 / How clothing is worn: colors and layers, and the construction. If the outer garment crosses over the chest, or is draped around the shoulders and covers the arms, call it wrapped or draped. Call it open only when an open front, placket, or buttons are visible. Do not turn a wrapped layer into an open shirt.
+7. 光线色调 / Light and tone: low-key or high-key, how bright the background is, light direction, softness, and contrast. If the background is dark and has no readable room, keep it dark and do not invent furniture or a window.
+8. 不要生成成 / Do not generate: give 3 to 5 short prohibitions aimed at the generator default that would change this shot. Base them on what is actually visible. Examples of the kind of prohibition: do not pull back to a standing frontal shot; do not brighten a dark background; do not make both hands a symmetrical product display; do not change a wrapped outer layer into an open shirt. Do not prohibit something the image itself shows.
+9. Do not write empty praise such as high resolution, rich detail, modern style, or commercial photography. Keep orientation consistent across lines. Do not say the phone tilts left in one line and right in another.
+10. 摄影参数建议 / Photography parameters: suggest aperture, focal length, ISO, and lighting that fit this framing and this light. Mark them as suggestions. Write aperture as "光圈 2.8" in Chinese and "aperture 2.8" in English. Do not use a slash. Do not write "具体参数无法判断" or "cannot be determined".`;
 
 function corsHeaders(origin) {
   const allow = origin && /^https:\/\/([a-z0-9-]+\.)?github\.io$/i.test(origin)
@@ -99,19 +110,53 @@ function tryParseObject(text) {
   return null;
 }
 
+const ZH_LABELS = ["生成提示词：","画面边界：","空间层次：","主体与产品：","姿态与持物：","服装穿法：","光线色调：","不要生成成：","摄影参数建议："];
+const EN_LABELS = ["Generation prompt:","Frame boundaries:","Spatial layers:","Subject and product:","Pose and grip:","How clothing is worn:","Light and tone:","Do not generate:","Photography parameters:"];
+
+function recoverLabeledPair(text) {
+  let body = String(text || "").trim().replace(/^\{/, "").replace(/\}$/, "");
+  const parts = body.split(/"\s*,\s*"/).map((part) => part.replace(/^"+/, "").replace(/"+$/, "").trim());
+  const zh = [];
+  const en = [];
+  for (let part of parts) {
+    part = part.replace(/^"?zh"?\s*:\s*"/, "").replace(/^"?en"?\s*:\s*"/, "").trim();
+    if (ZH_LABELS.some((label) => part.startsWith(label))) zh.push(part);
+    else if (EN_LABELS.some((label) => part.startsWith(label))) en.push(part);
+  }
+  if (zh.length >= 3 || en.length >= 3) {
+    return { zh: zh.join("\n"), en: en.join("\n") };
+  }
+  return null;
+}
+
+function splitDelimitedPair(text) {
+  const source = String(text || "");
+  const zhMark = source.indexOf("<<<ZH>>>");
+  const enMark = source.indexOf("<<<EN>>>");
+  if (zhMark === -1 || enMark === -1 || enMark < zhMark) return null;
+  const zh = source.slice(zhMark + "<<<ZH>>>".length, enMark).trim();
+  const en = source.slice(enMark + "<<<EN>>>".length).trim();
+  if (!zh && !en) return null;
+  return { zh, en };
+}
+
 function parsePromptPair(text) {
   const trimmed = (text || "").trim();
   const unfenced = trimmed.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
   // gemini-4-neon inserts raw line breaks inside the JSON, including inside keys
   // such as {"zh\n": ...}. Those breaks are illegal JSON, so drop them before parsing.
   // The intended section breaks are the two-character sequence \n.
+  const delimited = splitDelimitedPair(unfenced);
+  if (delimited && delimited.zh && delimited.en) return delimited;
   const parsed = tryParseObject(unfenced) || tryParseObject(unfenced.replace(/\r?\n/g, ""));
   if (parsed) {
-    return {
-      zh: unescapeLiteralNewlines(parsed.zh || ""),
-      en: unescapeLiteralNewlines(parsed.en || ""),
-    };
+    const zh = unescapeLiteralNewlines(parsed.zh || "");
+    const en = unescapeLiteralNewlines(parsed.en || "");
+    const zhLooksWhole = zh.trim().startsWith("{") || en.trim().startsWith("{");
+    if (!zhLooksWhole && (zh || en)) return { zh, en };
   }
+  const recovered = recoverLabeledPair(unfenced);
+  if (recovered) return recovered;
   const fallback = unescapeLiteralNewlines(unfenced);
   return { zh: fallback, en: fallback };
 }
