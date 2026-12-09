@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图片反推 AI 绘图提示词</title>
+<style>
+  :root {
+    --bg: #f7f5f2;
+    --surface: #ffffff;
+    --ink: #1c1915;
+    --muted: #6b6560;
+    --accent: #c4491d;
+    --border: #e6e1db;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.6;
+  }
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+  h1 {
+    font-size: 28px;
+    font-weight: 600;
+    margin: 0 0 8px;
+  }
+  .subtitle {
+    color: var(--muted);
+    margin-bottom: 32px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .upload-area {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 48px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .upload-area:hover, .upload-area.dragover {
+    border-color: var(--accent);
+    background: #faf8f6;
+  }
+  .upload-area input { display: none; }
+  .preview {
+    max-width: 100%;
+    max-height: 420px;
+    border-radius: 8px;
+    margin: 16px auto 0;
+    display: none;
+  }
+  button {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-size: 15px;
+    cursor: pointer;
+    margin-top: 16px;
+  }
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  button.secondary {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--border);
+    margin-left: 8px;
+  }
+  .result {
+    white-space: pre-wrap;
+    background: #faf9f7;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    min-height: 120px;
+    font-size: 14px;
+  }
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .tabs button {
+    margin: 0;
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    padding: 8px 16px;
+    border-bottom: 2px solid transparent;
+  }
+  .tabs button.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  .hint {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 12px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>图片反推 AI 绘图提示词</h1>
+  <p class="subtitle">上传图片，自动生成结构化、可直接用于 AI 绘图的详细反向提示词</p>
+
+  <div class="card">
+    <div class="upload-area" id="uploadArea">
+      <div>点击、拖拽或直接粘贴图片（Ctrl+V / ⌘+V）</div>
+      <div style="color:#999; font-size:13px; margin-top:8px;">支持 JPG / PNG / WebP · 支持剪贴板粘贴</div>
+      <input type="file" id="fileInput" accept="image/*">
+    </div>
+    <img id="preview" class="preview" alt="预览">
+    <div style="text-align:center;">
+      <button id="generateBtn" disabled>生成反向提示词</button>
+      <button id="clearBtn" class="secondary" disabled>清除</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="active" data-tab="zh">中文详细版</button>
+      <button data-tab="en">英文详细版</button>
+    </div>
+    <div id="resultZh" class="result">等待上传图片并生成…</div>
+    <div id="resultEn" class="result" style="display:none;">Waiting for image…</div>
+    <div class="hint">提示：生成后可直接复制到 AI 绘图工具使用。若需针对特定模型微调，可在下方补充说明后重新生成。</div>
+  </div>
+</div>
+
+<script>
+const uploadArea = document.getElementById('uploadArea');
+const fileInput = document.getElementById('fileInput');
+const preview = document.getElementById('preview');
+const generateBtn = document.getElementById('generateBtn');
+const clearBtn = document.getElementById('clearBtn');
+const resultZh = document.getElementById('resultZh');
+const resultEn = document.getElementById('resultEn');
+let currentImage = null;
+
+uploadArea.addEventListener('click', () => fileInput.click());
+uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+uploadArea.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadArea.classList.remove('dragover');
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+
+// 支持剪贴板粘贴图片
+document.addEventListener('paste', e => {
+  const items = e.clipboardData?.items;
+  if (!items) return;
+  for (let i = 0; i < items.length; i++) {
+    if (items[i].type.startsWith('image/')) {
+      e.preventDefault();
+      const file = items[i].getAsFile();
+      if (file) handleFile(file);
+      break;
+    }
+  }
+});
+
+function handleFile(file) {
+  if (!file.type.startsWith('image/')) return alert('请上传图片文件');
+  const reader = new FileReader();
+  reader.onload = e => {
+    preview.src = e.target.result;
+    preview.style.display = 'block';
+    currentImage = e.target.result;
+    generateBtn.disabled = false;
+    clearBtn.disabled = false;
+    resultZh.textContent = '图片已加载，点击「生成反向提示词」';
+    resultEn.textContent = 'Image loaded. Click Generate.';
+  };
+  reader.readAsDataURL(file);
+}
+
+clearBtn.addEventListener('click', () => {
+  preview.style.display = 'none';
+  preview.src = '';
+  currentImage = null;
+  generateBtn.disabled = true;
+  clearBtn.disabled = true;
+  resultZh.textContent = '等待上传图片并生成…';
+  resultEn.textContent = 'Waiting for image…';
+  fileInput.value = '';
+});
+
+document.querySelectorAll('.tabs button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    resultZh.style.display = btn.dataset.tab === 'zh' ? 'block' : 'none';
+    resultEn.style.display = btn.dataset.tab === 'en' ? 'block' : 'none';
+  });
+});
+
+// 注意：这是前端演示版本。真实反推需要将图片发送给具备视觉能力的模型。
+// 下方生成逻辑为示例占位，实际部署时可替换为调用后端 API 或直接在对话中使用。
+generateBtn.addEventListener('click', () => {
+  if (!currentImage) return;
+  generateBtn.disabled = true;
+  resultZh.textContent = '正在分析图片…\n（演示模式：请将图片发送给 Grok 以获取完整反推结果）';
+  resultEn.textContent = 'Analyzing…\n(Demo mode: send the image to Grok for full reverse prompt)';
+  
+  // 模拟延迟后给出模板
+  setTimeout(() => {
+    resultZh.textContent = `【演示输出 - 请将图片直接发给我获取真实分析】
+
+主体细节：
+人物特征：
+主体行为：
+场景氛围：
+影调氛围：
+构图方式：
+艺术风格：真实生活感商业摄影，自然写实
+图像质量：高清，细节丰富
+摄影参数建议：焦距 50mm，光圈 f/1.8，ISO100，快门速度 1/200s
+
+提示：当前为前端演示页面。完整智能反推请继续在对话中上传图片，我会按上述结构输出可直接使用的提示词。`;
+    resultEn.textContent = `【Demo output】
+
+Subject details:
+Character features:
+Main action:
+Scene atmosphere:
+Lighting and tone:
+Composition:
+Artistic style: Realistic lifestyle commercial photography
+Image quality: High definition, rich details
+Photography parameters: 50mm, f/1.8, ISO100, 1/200s
+
+Note: This is a frontend demo. For full AI reverse-engineering, continue uploading images in the chat.`;
+    generateBtn.disabled = false;
+  }, 800);
+});
+</script>
+</body>
+</html>
