@@ -424,6 +424,10 @@ copyBtn.addEventListener('click', async () => {
   }
 });
 
+function fixSlash(text) {
+  return text.replace(/\//g, '：');
+}
+
 const PROXY_URL = "https://ai-prompt-reverse.mk961871919.workers.dev";
 
 generateBtn.addEventListener('click', async () => {
@@ -447,8 +451,8 @@ generateBtn.addEventListener('click', async () => {
       copyBtn.disabled = true;
       return;
     }
-    resultZh.textContent = data.zh || '（没有返回中文提示词）';
-    resultEn.textContent = data.en || '（No English prompt returned）';
+    resultZh.textContent = fixSlash(data.zh || '（没有返回中文提示词）');
+    resultEn.textContent = fixSlash(data.en || '（No English prompt returned）');
     resultZh.classList.remove('placeholder');
     resultEn.classList.remove('placeholder');
     hasResult = true;
